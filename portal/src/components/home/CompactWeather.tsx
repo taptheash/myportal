@@ -60,10 +60,19 @@ export default function CompactWeather() {
         let low = Math.round(cur.main.temp_min);
         if (foreRes.ok) {
           const fore = await foreRes.json();
-          const todayEntries = (fore.list || []).slice(0, 8); // ~next 24h in 3h steps
+          // Only the forecast slots that fall on TODAY in the city's own
+          // timezone — same grouping the Weather tab's "Today" uses. The old
+          // "next 8 slots (~24h)" window pulled tomorrow afternoon's high in
+          // every evening, so Home could say H 61° while Weather said 42°.
+          const tzOffsetMs = (fore.city?.timezone ?? 0) * 1000;
+          const dayKey = (unix: number) => new Date(unix * 1000 + tzOffsetMs).toISOString().slice(0, 10);
+          const todayKey = dayKey(Math.floor(Date.now() / 1000));
+          const todayEntries = (fore.list || []).filter((e: any) => dayKey(e.dt) === todayKey);
           if (todayEntries.length) {
-            high = Math.round(Math.max(...todayEntries.map((e: any) => e.main.temp_max)));
-            low = Math.round(Math.min(...todayEntries.map((e: any) => e.main.temp_min)));
+            const temps = [cur.main.temp, ...todayEntries.map((e: any) => e.main.temp_max)];
+            const lows = [cur.main.temp, ...todayEntries.map((e: any) => e.main.temp_min)];
+            high = Math.round(Math.max(...temps));
+            low = Math.round(Math.min(...lows));
           }
         }
 

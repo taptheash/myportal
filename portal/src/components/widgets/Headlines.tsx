@@ -15,9 +15,10 @@ interface NewsItem { title: string; link: string; pubDate: string; sourceName: s
 
 // NYT was dropped from this pool — its articles hit a subscription wall,
 // which made headlines you couldn't actually read past the first paragraph.
-// These three are free, no-paywall wire/public sources.
+// These are free, no-paywall wire/public sources.
 export const SOURCES: NewsSource[] = [
-  { name: 'AP News', url: 'https://apnews.com/hub/ap-top-news.rss' },
+  // AP News removed Nov 2026: its RSS sits behind a Cloudflare bot check
+  // (HTTP 403 every time), so it never returned stories.
   { name: 'BBC News', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
   { name: 'NPR', url: 'https://feeds.npr.org/1002/rss.xml' },
 ];

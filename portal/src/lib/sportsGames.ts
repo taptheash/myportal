@@ -63,3 +63,68 @@ export function pickGames(
   if (!primary) return null;
   return { primary, next: primary === next ? null : next };
 }
+
+// --- Compact one-team summary for Home and the Daily Brief ------------------
+// Those two used to read only the team endpoint's nextEvent, which (see the
+// note at the top) can be last week's game with no score, or can already
+// point at tomorrow while tonight's game is live. This lays today's
+// scoreboard over it with the same pickGames rules the Sports tab uses.
+
+function scoreOf(c: any): string {
+  const s = c?.score;
+  if (s === null || s === undefined) return '';
+  if (typeof s === 'object') return String(s.displayValue ?? s.value ?? '');
+  return String(s);
+}
+
+function scoreLine(e: any): string {
+  const cs = e?.competitions?.[0]?.competitors ?? [];
+  const home = cs.find((c: any) => c.homeAway === 'home');
+  const away = cs.find((c: any) => c.homeAway === 'away');
+  return `${away?.team?.abbreviation ?? ''} ${scoreOf(away)} - ${scoreOf(home)} ${home?.team?.abbreviation ?? ''}`.trim();
+}
+
+export interface TeamGlance {
+  event: any;                         // what to show: live, else just finished, else next
+  state: 'in' | 'post' | 'pre';
+  text: string;                       // one short line, e.g. "Live LA 0 - 2 BOS · 10:09 - 2nd"
+  startsAt: number;
+}
+
+export async function fetchTeamGlance(t: { sport: string; league: string; team: string }, now = Date.now()): Promise<TeamGlance | null> {
+  const get = async (path: string) => {
+    try {
+      const r = await fetch(`/api/espn?path=${encodeURIComponent(path)}`);
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  };
+  const [teamData, board] = await Promise.all([
+    get(`sports/${t.sport}/${t.league}/teams/${t.team}`),
+    get(`sports/${t.sport}/${t.league}/scoreboard`),
+  ]);
+  const picked = pickGames([], board?.events ?? [], teamData?.team?.nextEvent?.[0] ?? null, t.team.toLowerCase(), now);
+  if (!picked) return null;
+
+  // A game that finished more than ~18h ago is old news here — prefer the
+  // next one if there is one.
+  let event = picked.primary;
+  if (stateOf(event) === 'post' && picked.next && now - startOf(event) > 18 * HOUR_MS) event = picked.next;
+
+  const state = (stateOf(event) as TeamGlance['state']) || 'pre';
+  const status = event?.competitions?.[0]?.status?.type;
+  let text: string;
+  if (state === 'in') text = `Live ${scoreLine(event)} · ${status?.shortDetail || 'In progress'}`;
+  else if (state === 'post') text = `Final ${scoreLine(event)}`;
+  else {
+    // Off-season games (e.g. Red Sox spring training) come back as "TBD"
+    // with only a date; show the date instead of a bare TBD.
+    const sd = status?.shortDetail;
+    const when = sd && sd !== 'TBD'
+      ? sd
+      : startOf(event) ? new Date(startOf(event)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBD';
+    text = `${event?.shortName ?? 'Next game'} — ${when}`;
+  }
+  return { event, state, text, startsAt: startOf(event) };
+}

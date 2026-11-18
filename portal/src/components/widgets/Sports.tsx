@@ -81,10 +81,13 @@ function formatEvent(nextEvent: any): { line: string; detail: string; isLive: bo
       // "2nd Period", ...) and displayClock (time remaining in it)
       // separately — combine them explicitly rather than trusting
       // shortDetail's exact wording, which varies by sport.
-      const period = comp?.status?.type?.description || '';
-      const clock = comp?.status?.displayClock;
-      const timeLeft = clock && clock !== '0:00' ? `${clock} left in ${period || 'period'}` : period || 'Live';
-      detail = `Live: ${getScore(away)}-${getScore(home)} • ${timeLeft}`;
+      // ESPN's status.type.description is just "In Progress" during a game
+      // (seen live: "10:09 left in In Progress"), so the period comes from
+      // shortDetail, which ESPN words per sport ("10:09 - 2nd", "Top 5th",
+      // "Q3 4:12", "Halftime").
+      const shortDetail = comp?.status?.type?.shortDetail || '';
+      const timeLeft = shortDetail && !/^in progress$/i.test(shortDetail) ? shortDetail : 'Live';
+      detail = `Live: ${away?.team?.abbreviation ?? ''} ${getScore(away)} - ${getScore(home)} ${home?.team?.abbreviation ?? ''} · ${timeLeft}`;
     } else if (state === 'post') {
       const home = competitors.find((c: any) => c.homeAway === 'home');
       const away = competitors.find((c: any) => c.homeAway === 'away');

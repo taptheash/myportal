@@ -326,7 +326,7 @@ export default function App() {
       const day = now.getDate();
       const year = now.getFullYear();
       const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-      setCurrentTime(`${dayOfWeek} ${month} ${day} ${year} ${time}`);
+      setCurrentTime(`${dayOfWeek}, ${month} ${day}, ${year} · ${time}`);
       const shortDate = now.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       setCurrentTimeShort(`${shortDate} · ${time.slice(0, 5)}`);
     };
@@ -808,7 +808,7 @@ export default function App() {
         {!isMobile && (
           <nav className="fixed left-0 top-0 bottom-0 z-[60] w-[84px] flex flex-col items-center gap-1 py-4 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md border-r border-white/80 dark:border-zinc-800">
             <button onClick={() => setActiveSection('home')} title="Home" className="mb-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
-              <img src="/taptheash-logo.png" alt="Taptheash" width={72} height={72} className="w-[72px] h-auto select-none" draggable={false} />
+              <img src="/taptheash-logo.png" alt="Taptheash" width={64} height={64} className="w-16 h-auto select-none" draggable={false} />
             </button>
             {orderedSections.map((section, index) => {
               const isActive = activeSection === section.id;

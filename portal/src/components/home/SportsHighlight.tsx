@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getWidgetConfig } from '../../lib/portalStorage';
+import { fetchTeamGlance } from '../../lib/sportsGames';
 
 // Home's sports teaser: for each team already tracked on the Sports tab,
-// shows just the next-game line (no live in-game score polling — that
-// level of detail belongs to the real Sports tab, not a Home summary).
+// shows one line: the live score, a game that just ended, or the next game
+// (fetched once per visit — live polling belongs to the real Sports tab).
 
 interface TeamEntry {
   key: string;
@@ -39,13 +40,8 @@ export default function SportsHighlight() {
       const results = await Promise.all(
         teams.slice(0, 4).map(async (t): Promise<TeamLine> => {
           try {
-            const res = await fetch(`/api/espn?path=${encodeURIComponent(`sports/${t.sport}/${t.league}/teams/${t.team}`)}`);
-            if (!res.ok) throw new Error('failed');
-            const data = await res.json();
-            const nextEvent = data?.team?.nextEvent?.[0];
-            const shortName = nextEvent?.shortName;
-            const state = nextEvent?.competitions?.[0]?.status?.type?.shortDetail;
-            return { key: t.key, name: t.name, emoji: t.emoji, line: shortName ? `${shortName}${state ? ` — ${state}` : ''}` : 'No upcoming game' };
+            const glance = await fetchTeamGlance(t);
+            return { key: t.key, name: t.name, emoji: t.emoji, line: glance ? glance.text : 'No upcoming game' };
           } catch {
             return { key: t.key, name: t.name, emoji: t.emoji, line: 'Unavailable' };
           }

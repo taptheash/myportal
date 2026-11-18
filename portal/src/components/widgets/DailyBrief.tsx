@@ -4,6 +4,7 @@ import { allCategories, fetchCategory, DEFAULT_MY_NEWS, TaggedArticle } from '..
 import { getWidgetConfig } from '../../lib/portalStorage';
 import { getAllTaskItems } from './Notes';
 import { DEFAULT_TEAMS } from './Sports';
+import { fetchTeamGlance } from '../../lib/sportsGames';
 import CompactWeather from '../home/CompactWeather';
 import TodayAgenda from '../home/TodayAgenda';
 import SaveButton from './SaveButton';
@@ -107,15 +108,15 @@ function GamesToday() {
     let cancelled = false;
     Promise.all(teams.map(async (t): Promise<GameLine | null> => {
       try {
-        const res = await fetch(`/api/espn?path=${encodeURIComponent(`sports/${t.sport}/${t.league}/teams/${t.team}`)}`);
-        if (!res.ok) return null;
-        const ev = (await res.json())?.team?.nextEvent?.[0];
-        if (!ev?.date || todayKey(new Date(ev.date)) !== today) return null;
-        const status = ev.competitions?.[0]?.status?.type;
-        const when = status?.state === 'pre'
-          ? new Date(ev.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-          : status?.shortDetail || status?.description || '';
-        return { key: t.key, emoji: t.emoji, name: t.name, text: `${ev.shortName} · ${when}`, live: status?.state === 'in' };
+        const g = await fetchTeamGlance(t);
+        if (!g) return null;
+        const playsToday = g.state === 'in' || todayKey(new Date(g.startsAt)) === today;
+        if (!playsToday) return null;
+        // Live games already get a LIVE badge here, so drop the word.
+        const text = g.state === 'pre'
+          ? `${g.event?.shortName ?? ''} · ${new Date(g.startsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+          : g.text.replace(/^Live /, '');
+        return { key: t.key, emoji: t.emoji, name: t.name, text, live: g.state === 'in' };
       } catch {
         return null;
       }

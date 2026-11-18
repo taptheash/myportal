@@ -79,6 +79,24 @@ export function hostOf(link: string): string | null {
   try { return new URL(link).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
 }
 
+// Members-only sections of sites that are otherwise free. These are matched
+// by host AND path, so the rest of the site keeps working (CNBC's normal
+// articles are free; CNBC Pro and the Investing Club are subscriber-only).
+const MEMBERS_ONLY_PATHS: Array<{ host: string; path: string }> = [
+  { host: 'cnbc.com', path: '/pro/' },
+  { host: 'cnbc.com', path: '/investingclub/' },
+];
+
+export function isMembersOnly(link: string): boolean {
+  try {
+    const u = new URL(link);
+    const host = u.hostname.replace(/^www\./, '');
+    return MEMBERS_ONLY_PATHS.some((m) => (host === m.host || host.endsWith(`.${m.host}`)) && u.pathname.startsWith(m.path));
+  } catch {
+    return false;
+  }
+}
+
 // The listed site this article is from, if any ("www.nytimes.com" and
 // "cooking.nytimes.com" both match "nytimes.com").
 export function siteFor(link: string, sites: string[]): string | null {

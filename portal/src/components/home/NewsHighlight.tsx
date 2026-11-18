@@ -8,7 +8,8 @@ import { fetchMergedRssWithCache, NewsSource } from '../../lib/rssCache';
 // caches by key regardless of which component calls it first).
 
 const SOURCES: NewsSource[] = [
-  { name: 'AP News', url: 'https://apnews.com/hub/ap-top-news.rss' },
+  // AP News removed Nov 2026: its RSS sits behind a Cloudflare bot check
+  // (HTTP 403 every time), so it never returned stories.
   { name: 'BBC News', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
   { name: 'NPR', url: 'https://feeds.npr.org/1002/rss.xml' },
 ];

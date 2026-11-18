@@ -80,7 +80,20 @@ module.exports = async (req, res) => {
     // to be a Finnhub /quote call.
     const meta = result?.meta;
     const price = typeof meta?.regularMarketPrice === 'number' ? meta.regularMarketPrice : null;
-    const previousClose = typeof meta?.chartPreviousClose === 'number' ? meta.chartPreviousClose : null;
+    // `change`/`percentChange` mean TODAY's move: every caller (Daily Brief,
+    // Market Overview, the stock modal header) shows them as the day's
+    // change. meta.chartPreviousClose is the close BEFORE the whole range,
+    // so with range=1M it produced a one-month change labelled as today's
+    // (e.g. Nasdaq "-6.93%" on an ordinary day). For daily candles the
+    // previous session's close is the second-to-last point.
+    let previousClose = null;
+    if (rangeDef.interval === '1d' && points.length >= 2) {
+      previousClose = points[points.length - 2].price;
+    } else if (typeof meta?.regularMarketPreviousClose === 'number') {
+      previousClose = meta.regularMarketPreviousClose;
+    } else if (typeof meta?.chartPreviousClose === 'number') {
+      previousClose = meta.chartPreviousClose;
+    }
     const change = price !== null && previousClose !== null ? price - previousClose : null;
     const percentChange = change !== null && previousClose ? (change / previousClose) * 100 : null;
 

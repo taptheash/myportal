@@ -1,4 +1,4 @@
-import { paywallSites, siteFor } from './paywall';
+import { paywallSites, siteFor, isMembersOnly } from './paywall';
 
 // Fetches an RSS feed via rss2json.com (handles CORS + XML->JSON conversion)
 // and caches the result in localStorage so repeated page loads don't
@@ -70,7 +70,7 @@ function recordFeedHealth(url: string, patch: FeedHealthEntry) {
 // after the cache is read, so editing the list takes effect without a refetch.
 function dropPaywalled<T extends { link?: string }>(items: T[]): T[] {
   const sites = paywallSites();
-  return items.filter((i) => !i.link || !siteFor(i.link, sites));
+  return items.filter((i) => !i.link || (!siteFor(i.link, sites) && !isMembersOnly(i.link)));
 }
 
 export async function fetchRssWithCache(

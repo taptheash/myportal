@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Globe, Check, Pencil, GripVertical, Folder, FolderOpen, ChevronDown, ChevronRight, FolderPlus, ChevronsDown, ChevronsUp, Star, MoreHorizontal, ExternalLink, Copy, FolderInput, Trash2, Link2, LayoutGrid, List as ListIcon, Grid3x3 } from 'lucide-react';
 import { recordLinkClick, getFrequentLinks } from '../../lib/recentLinks';
 import { normalizeUrl } from '../../lib/url';
@@ -54,11 +55,16 @@ const folderColor = (f: FolderItem) => FOLDER_COLORS[f.color && f.color in FOLDE
 
 // What the ⋯ / right-click menu is open on, and where to draw it.
 type MenuState =
-  | { kind: 'link'; x: number; y: number; link: LinkItem; containerId: string }
-  | { kind: 'folder'; x: number; y: number; folder: FolderItem }
+  // x/y: where the menu's top-left wants to go. flipY: where its BOTTOM edge
+  // goes instead if it has to open upward (top of the ⋮ button, or the
+  // pointer for a right-click).
+  | { kind: 'link'; x: number; y: number; flipY?: number; link: LinkItem; containerId: string }
+  | { kind: 'folder'; x: number; y: number; flipY?: number; folder: FolderItem }
   | null;
 
 type Entry = LinkItem | FolderItem;
+
+const MENU_WIDTH = 224;
 
 const DEFAULT_ENTRIES: Entry[] = [
   { type: 'link', id: '1', label: 'GitHub', url: 'https://github.com' },
@@ -237,14 +243,21 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
     const close = () => setMenu(null);
+    // Scrolling the page closes the menu (it would drift away from its
+    // card), but scrolling INSIDE the menu — it scrolls when the screen is
+    // too short for it — must not.
+    const onScroll = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
+      setMenu(null);
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
     };
   }, [menu]);
@@ -254,13 +267,20 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
     setTimeout(() => setToast(null), 1600);
   };
 
-  // Opens at the pointer for a right-click, or under the ⋯ button.
+  // Opens at the pointer for a right-click, or right under the ⋮ button with
+  // its right edge lined up with the button's (so it hangs below the card
+  // you clicked, not off to the side of it).
   const openMenuAt = (e: React.MouseEvent, next: NonNullable<MenuState>) => {
     e.preventDefault();
     e.stopPropagation();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const fromButton = e.type === 'click';
-    setMenu({ ...next, x: fromButton ? rect.right : e.clientX, y: fromButton ? rect.bottom + 4 : e.clientY } as MenuState);
+    setMenu({
+      ...next,
+      x: fromButton ? rect.right - MENU_WIDTH : e.clientX,
+      y: fromButton ? rect.bottom + 4 : e.clientY,
+      flipY: fromButton ? rect.top - 4 : e.clientY,
+    } as MenuState);
   };
 
   const save = (updated: Entry[]) => {
@@ -603,17 +623,27 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
   );
 
   const renderMenu = (m: NonNullable<MenuState>) => {
-    // Keep the menu on screen near the right/bottom edges.
-    const width = 208;
-    const left = Math.min(m.x, window.innerWidth - width - 8);
-    const top = Math.min(m.y, window.innerHeight - 320);
+    // Keep the menu on screen: open downward when there's room, otherwise
+    // upward from the button (whichever side has more space), and cap its
+    // height to that space with a scrollbar, so every item — Delete
+    // included — can always be reached however low on the screen you click.
+    const width = MENU_WIDTH;
+    const margin = 8;
+    const left = Math.max(margin, Math.min(m.x, window.innerWidth - width - margin));
+    const spaceBelow = window.innerHeight - m.y - margin;
+    const flipY = m.flipY ?? m.y;
+    const spaceAbove = flipY - margin;
+    const openUp = spaceBelow < 360 && spaceAbove > spaceBelow;
+    const placement: React.CSSProperties = openUp
+      ? { bottom: window.innerHeight - flipY, maxHeight: spaceAbove }
+      : { top: Math.max(margin, m.y), maxHeight: spaceBelow };
     const divider = <div className="my-1 h-px bg-zinc-100 dark:bg-zinc-800" />;
     return (
       <div
         ref={menuRef}
         role="menu"
-        style={{ left: Math.max(8, left), top: Math.max(8, top), width }}
-        className="fixed z-[100] p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg"
+        style={{ left, width, ...placement }}
+        className="fixed z-[100] p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg overflow-y-auto overscroll-contain"
       >
         {m.kind === 'link' ? (
           <>
@@ -861,7 +891,7 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
         <span className={`flex-shrink-0 w-9 h-9 rounded-lg ${folderColor(f).chip} flex items-center justify-center`}>
           <Folder size={18} className={folderColor(f).icon} />
         </span>
-        <span className="flex-1 min-w-0 flex flex-col leading-tight">
+        <span className="flex-1 min-w-0 flex flex-col leading-tight ml-1">
           <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-100 truncate">{f.label}</span>
           <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{f.links.length} {f.links.length === 1 ? 'link' : 'links'}</span>
         </span>
@@ -891,7 +921,7 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
 
           {frequent.length > 0 && (
             <div>
-              {heading('Frequent')}
+              {heading('Frequent', 'Opens')}
               {frequent.map(({ link, count }) => (
                 <a
                   key={link.id}
@@ -912,7 +942,7 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
           )}
 
           <div>
-            {heading('Folders', folders.length ? 'links' : undefined)}
+            {heading('Folders', folders.length ? 'Links' : undefined)}
             {folders.map((f) => sideRow({
               key: f.id,
               active: openFolder?.id === f.id,
@@ -983,11 +1013,12 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
           )}
         </div>
 
-        {menu && renderMenu(menu)}
-        {toast && (
+        {menu && createPortal(renderMenu(menu), document.body)}
+        {toast && createPortal(
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs shadow-lg">
             {toast}
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     );
@@ -1116,12 +1147,13 @@ export default function QuickLinks({ config, onUpdateConfig, privateMode, layout
         )}
       </div>
 
-      {menu && renderMenu(menu)}
+      {menu && createPortal(renderMenu(menu), document.body)}
 
-      {toast && (
+      {toast && createPortal(
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs shadow-lg">
           {toast}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
