@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { AlertCircle, Trash2, TrendingUp, TrendingDown, Check, X } from 'lucide-react';
+import StockDetailModal from './StockDetailModal';
 
 // US regular session: Mon–Fri 9:30am–4:00pm America/New_York. The 4:00 minute
 // is included so one tick lands after the bell and picks up the closing price.
@@ -12,8 +14,6 @@ function isMarketOpen(now: Date = new Date()): boolean {
   const mins = Number(get('hour')) * 60 + Number(get('minute'));
   return mins >= 9 * 60 + 30 && mins <= 16 * 60;
 }
-import { AlertCircle, Trash2, TrendingUp, TrendingDown, Check, X } from 'lucide-react';
-import StockDetailModal from './StockDetailModal';
 
 interface WatchlistProps {
   id: string;
