@@ -1,4 +1,17 @@
 import React, { useState, useEffect } from 'react';
+
+// US regular session: Mon–Fri 9:30am–4:00pm America/New_York. The 4:00 minute
+// is included so one tick lands after the bell and picks up the closing price.
+// (Market holidays aren't handled — those days just poll like a normal weekday.)
+function isMarketOpen(now: Date = new Date()): boolean {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  if (get('weekday') === 'Sat' || get('weekday') === 'Sun') return false;
+  const mins = Number(get('hour')) * 60 + Number(get('minute'));
+  return mins >= 9 * 60 + 30 && mins <= 16 * 60;
+}
 import { AlertCircle, Trash2, TrendingUp, TrendingDown, Check, X } from 'lucide-react';
 import StockDetailModal from './StockDetailModal';
 
@@ -67,7 +80,11 @@ export default function Watchlist({ config, onUpdateConfig }: WatchlistProps) {
     tickers.forEach((t) => fetchQuote(t.symbol));
     // Stock prices move much faster than weather/sports — 60s poll, well
     // within Finnhub's free-tier 60 calls/minute even with a dozen tickers.
-    const interval = setInterval(() => tickers.forEach((t) => fetchQuote(t.symbol)), 60000);
+    // Only poll while the tab is visible and the US market is open; the
+    // fetch above still runs on load so the last close shows after hours.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible' && isMarketOpen()) tickers.forEach((t) => fetchQuote(t.symbol));
+    }, 60000);
     return () => { cancelled = true; clearInterval(interval); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickersKey]);

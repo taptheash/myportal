@@ -89,7 +89,8 @@ export default function FlightWatcher({ watches }: { watches: FlightWatch[] }) {
   useEffect(() => {
     if (!key) return;
     check();
-    const timer = setInterval(check, POLL_MS);
+    // Skip background ticks while the tab is hidden; onVisible re-checks on return.
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') check(); }, POLL_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', check);

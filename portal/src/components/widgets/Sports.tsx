@@ -286,11 +286,14 @@ export default function Sports({ config, onUpdateConfig }: SportsProps) {
     };
 
     const tick = () => {
+      if (document.visibilityState !== 'visible') return; // skip while the tab is hidden
       resultsRef.current.filter((r) => r.isLive).forEach((r) => refreshLiveTeam(r));
     };
 
     const interval = setInterval(tick, 60000); // 60s while a game is in progress
-    return () => { cancelled = true; clearInterval(interval); };
+    // Catch live scores up right away when the tab comes back into view.
+    document.addEventListener('visibilitychange', tick);
+    return () => { cancelled = true; clearInterval(interval); document.removeEventListener('visibilitychange', tick); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamsKey]);
 
