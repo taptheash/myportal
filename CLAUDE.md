@@ -1,6 +1,6 @@
 # MyPortal (portal.taptheash.us)
 
-Doug's personal browser homepage. React + TypeScript + Tailwind (Create React App) in `portal/`; serverless functions in `portal/api/`. Detailed current state: the Personal web portal project doc `claude/CURRENT_STATE_2026-10.md`.
+Doug's personal browser homepage. React + TypeScript + Tailwind (Create React App) in `portal/`; serverless functions in `portal/api/`. Hosting is moving from Vercel to a Cloudflare Worker (`wrangler.jsonc`, `worker/index.js` adapts the Node-style handlers in `api/`), Dec 2026. Detailed current state: the Personal web portal project doc `claude/CURRENT_STATE_2026-10.md`.
 
 ## Workflow (applies to every change)
 

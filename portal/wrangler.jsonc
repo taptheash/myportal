@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // MyPortal on Cloudflare: worker/index.js serves /api/* (handlers in api/) and the React build.
+  // Deploys from GitHub via Workers Builds (root directory: portal, build: npm run build, deploy: npx wrangler deploy).
+  // Secrets (set in the dashboard, never in git): OPENWEATHER_API_KEY, FINNHUB_API_KEY, RSS2JSON_API_KEY,
+  // PORTAL_API_KEY, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY, GOOGLE_CALENDAR_ID.
+  "name": "myportal",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./build",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Temporary: testing at myportal.taptheash.workers.dev while portal.taptheash.us still points at Vercel.
+  // After the DNS switch: workers_dev false + routes [{ pattern: "portal.taptheash.us", custom_domain: true }].
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

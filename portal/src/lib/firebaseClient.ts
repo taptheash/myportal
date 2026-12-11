@@ -12,12 +12,12 @@ import type { Firestore } from 'firebase/firestore';
 // The web config is public by design (it's in every Firebase site's page).
 // Access control lives in firebase/firestore.rules.
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.REACT_APP_FIREBASE_APP_ID,
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || 'AIzaSyDZ4O9iq6MWLk0Gd2_5Rp87qT8AVhZEt1w',
+  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN || 'portal-e7889.firebaseapp.com',
+  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID || 'portal-e7889',
+  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || 'portal-e7889.firebasestorage.app',
+  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID || '1033335288446',
+  appId: process.env.REACT_APP_FIREBASE_APP_ID || '1:1033335288446:web:f795ec3d6ddeaf6817de2f',
 };
 
 // The only account allowed to sync. Also enforced server-side by the rules.

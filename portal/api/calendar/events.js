@@ -1,20 +1,20 @@
-// Vercel Serverless Function
+// API handler (runs on Cloudflare via worker/index.js; Node-style req/res)
 // Handles GET (list upcoming events), POST (create), PATCH (edit), DELETE (remove).
 // Talks to Google Calendar using a service account — the private key
 // never touches the browser, only this server-side function.
 
-const { JWT } = require('google-auth-library');
+const { getServiceAccountToken } = require('../_googleAuth');
 const crypto = require('crypto');
 
 // Passcode gate. Without it, anyone who found this URL could read, create,
-// edit or delete events on the calendar. The passcode lives ONLY in Vercel's
+// edit or delete events on the calendar. The passcode lives ONLY in the server's
 // env settings (PORTAL_API_KEY, no REACT_APP_ prefix, so it's never built
 // into the public JS) and in each browser where it was typed in once.
 // Fails closed: if the env var is missing, the calendar refuses every
 // request (only the calendar — the rest of the portal is unaffected).
 function checkPasscode(req) {
   const expected = process.env.PORTAL_API_KEY;
-  if (!expected) return { ok: false, status: 503, error: 'PORTAL_API_KEY is not set in Vercel' };
+  if (!expected) return { ok: false, status: 503, error: 'PORTAL_API_KEY is not set on the server' };
   const given = String(req.headers['x-portal-key'] || '');
   const a = crypto.createHash('sha256').update(given).digest();
   const b = crypto.createHash('sha256').update(expected).digest();
@@ -34,14 +34,7 @@ async function getAccessToken() {
     throw new Error('Missing GOOGLE_SERVICE_ACCOUNT_EMAIL or GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY env vars');
   }
 
-  const client = new JWT({
-    email,
-    key: key.replace(/\\n/g, '\n'), // Vercel env vars store \n as literal backslash-n
-    scopes: SCOPES,
-  });
-
-  const { token } = await client.getAccessToken();
-  return token;
+  return getServiceAccountToken({ email, privateKey: key, scopes: SCOPES });
 }
 
 module.exports = async (req, res) => {

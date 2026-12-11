@@ -14,7 +14,7 @@ const KEY = () => process.env.OPENWEATHER_API_KEY || process.env.REACT_APP_WEATH
 module.exports = async (req, res) => {
   try {
     const key = KEY();
-    if (!key) return res.status(503).json({ error: 'Weather API key is not set in Vercel', code: 'unconfigured' });
+    if (!key) return res.status(503).json({ error: 'Weather API key is not set on the server', code: 'unconfigured' });
 
     const kind = String(req.query.kind || 'weather');
     if (kind !== 'weather' && kind !== 'forecast') {

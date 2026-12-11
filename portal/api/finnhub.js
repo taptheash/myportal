@@ -9,7 +9,7 @@ const KEY = () => process.env.FINNHUB_API_KEY || process.env.REACT_APP_FINNHUB_A
 module.exports = async (req, res) => {
   try {
     const key = KEY();
-    if (!key) return res.status(503).json({ error: 'Finnhub API key is not set in Vercel', code: 'unconfigured' });
+    if (!key) return res.status(503).json({ error: 'Finnhub API key is not set on the server', code: 'unconfigured' });
 
     const endpoint = String(req.query.endpoint || '');
     const params = new URLSearchParams({ token: key });
