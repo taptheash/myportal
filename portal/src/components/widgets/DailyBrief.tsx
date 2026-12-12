@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunrise, Newspaper, Sun, CalendarDays, ListChecks, Trophy, TrendingUp, TrendingDown, ExternalLink, Loader2 } from 'lucide-react';
+import { Sunrise, Newspaper, Sun, CalendarDays, ListChecks, Trophy, ExternalLink, Loader2 } from 'lucide-react';
 import { allCategories, fetchCategory, DEFAULT_MY_NEWS, TaggedArticle } from '../../lib/newsCategories';
 import { getWidgetConfig } from '../../lib/portalStorage';
 import { getAllTaskItems } from './Notes';
@@ -18,7 +18,7 @@ interface BriefProps {
 
 // A one-minute morning read, built fresh each time it's opened: the top
 // story from each My News category, today's weather, calendar, tasks due,
-// your teams' games today, and a market snapshot. Plain text and links.
+// your teams' games today. Plain text and links.
 
 function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -140,51 +140,6 @@ function GamesToday() {
   );
 }
 
-const INDICES = [
-  { symbol: '^GSPC', label: 'S&P 500' },
-  { symbol: '^DJI', label: 'Dow' },
-  { symbol: '^IXIC', label: 'Nasdaq' },
-];
-
-function Markets() {
-  const [quotes, setQuotes] = useState<Array<{ label: string; pct: number | null; price: number | null }> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all(INDICES.map(async (i) => {
-      try {
-        const res = await fetch(`/api/stock-chart?symbol=${encodeURIComponent(i.symbol)}&range=1M`);
-        const d = res.ok ? await res.json() : {};
-        return { label: i.label, pct: typeof d.percentChange === 'number' ? d.percentChange : null, price: typeof d.price === 'number' ? d.price : null };
-      } catch {
-        return { label: i.label, pct: null, price: null };
-      }
-    })).then((q) => { if (!cancelled) setQuotes(q); });
-    return () => { cancelled = true; };
-  }, []);
-
-  if (!quotes) return <Loader2 size={14} className="animate-spin text-zinc-400" />;
-  return (
-    <div className="grid grid-cols-3 gap-1.5">
-      {quotes.map((q) => {
-        const up = (q.pct ?? 0) >= 0;
-        return (
-          <div key={q.label} className="px-2 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/60">
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{q.label}</div>
-            {q.pct === null ? (
-              <div className="text-xs text-zinc-400">—</div>
-            ) : (
-              <div className={`flex items-center gap-1 text-xs font-semibold tabular-nums ${up ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                {up ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
-                {up ? '+' : ''}{q.pct.toFixed(2)}%
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 export default function DailyBrief({ config }: BriefProps) {
   const now = new Date();
   const hour = now.getHours();
@@ -201,10 +156,7 @@ export default function DailyBrief({ config }: BriefProps) {
         </div>
       </div>
       <Section icon={Newspaper} title="Top stories"><TopStories nonce={config.refreshNonce} /></Section>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-        <Section icon={Sun} title="Weather"><CompactWeather /></Section>
-        <Section icon={TrendingUp} title="Markets"><Markets /></Section>
-      </div>
+      <Section icon={Sun} title="Weather"><CompactWeather /></Section>
       <Section icon={CalendarDays} title="Today's calendar"><TodayAgenda /></Section>
       <Section icon={ListChecks} title="Tasks due"><TasksToday /></Section>
       <Section icon={Trophy} title="Your teams today"><GamesToday /></Section>

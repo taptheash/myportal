@@ -9,13 +9,11 @@ import airlineLogo from '../api/airline-logo.js';
 import bingWallpaper from '../api/bing-wallpaper.js';
 import calendarEvents from '../api/calendar/events.js';
 import espn from '../api/espn.js';
-import finnhub from '../api/finnhub.js';
 import flightHistory from '../api/flight-history.js';
 import flightRoute from '../api/flight-route.js';
 import flightTrack from '../api/flight-track.js';
 import flights from '../api/flights.js';
 import rss from '../api/rss.js';
-import stockChart from '../api/stock-chart.js';
 import weather from '../api/weather.js';
 
 const ROUTES = {
@@ -23,13 +21,11 @@ const ROUTES = {
   'bing-wallpaper': bingWallpaper,
   'calendar/events': calendarEvents,
   espn,
-  finnhub,
   'flight-history': flightHistory,
   'flight-route': flightRoute,
   'flight-track': flightTrack,
   flights,
   rss,
-  'stock-chart': stockChart,
   weather,
 };
 

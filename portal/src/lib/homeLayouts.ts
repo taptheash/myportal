@@ -44,7 +44,7 @@ export function initialLayouts(allModules: string[]): LayoutsState {
     auto: true,
     layouts: [
       { id: 'home', name: 'Home', enabled, order },
-      { id: 'work', name: 'Work', ...pick(['attention', 'agenda', 'weather', 'favorites', 'scratchpad', 'news', 'stocks', 'recent']) },
+      { id: 'work', name: 'Work', ...pick(['attention', 'agenda', 'weather', 'favorites', 'scratchpad', 'news', 'recent']) },
       { id: 'weekend', name: 'Weekend', ...pick(['weather', 'agenda', 'sports', 'onthisday', 'news', 'favorites', 'recent']) },
     ],
   };

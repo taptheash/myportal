@@ -28,7 +28,7 @@ function writeWidgets(widgets: WidgetInstance[]) {
   try {
     window.localStorage.setItem(WIDGETS_KEY, JSON.stringify(widgets));
     // App.tsx holds its own React-state copy of this same key (via
-    // useLocalStorage) for rendering the Tools/News/Sports/Stocks tabs, and
+    // useLocalStorage) for rendering the Tools/News/Sports tabs, and
     // that copy is only ever set at mount or through App's own setWidgets —
     // it has no way to notice a write made here, out of band, while some
     // other section (e.g. Home's Scratchpad) is what's on screen. Firing

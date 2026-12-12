@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // MyPortal on Cloudflare: worker/index.js serves /api/* (handlers in api/) and the React build.
   // Deploys from GitHub via Workers Builds (root directory: portal, build: npm run build, deploy: npx wrangler deploy).
-  // Secrets (set in the dashboard, never in git): OPENWEATHER_API_KEY, FINNHUB_API_KEY, RSS2JSON_API_KEY,
+  // Secrets (set in the dashboard, never in git): OPENWEATHER_API_KEY, RSS2JSON_API_KEY (optional),
   // PORTAL_API_KEY, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY, GOOGLE_CALENDAR_ID.
   "name": "myportal",
   "main": "worker/index.js",

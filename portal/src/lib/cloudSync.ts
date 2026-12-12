@@ -30,7 +30,6 @@ export const SYNC_KEYS = [
   'pw6-tool-order',
   'pw6-news-order',
   'pw6-sports-order',
-  'pw6-stocks-order',
   'pw6-games-order',
   'pw6-section-order',  // order of the left sidebar sections
   'pw6-flight-watch',   // flights you get an alert for (what was last seen stays per device)

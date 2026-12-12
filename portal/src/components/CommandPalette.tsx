@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Search, Link2, StickyNote, ListChecks, Newspaper, Trophy,
-  TrendingUp, Home as HomeIcon, Wrench, Loader2, Plus, FileText, Flame, Plane, Gamepad2, Globe, ExternalLink,
+  Home as HomeIcon, Wrench, Loader2, Plus, FileText, Flame, Plane, Gamepad2, Globe, ExternalLink,
 } from 'lucide-react';
 import { getWidgetConfig } from '../lib/portalStorage';
 import { flattenLinks, normalizeEntries } from './widgets/QuickLinks';
@@ -12,12 +12,12 @@ import { recordLinkClick } from '../lib/recentLinks';
 // Global Ctrl+K search + quick actions. Per Doug's choice, this searches
 // EVERYTHING: local data (Quick Links/folders/Notes/Tasks/Calendar) resolves
 // instantly since it's just reading localStorage already in memory, while
-// News/Sports/Stocks results come from live lookups that are debounced so
+// News/Sports results come from live lookups that are debounced so
 // typing doesn't fire a network call per keystroke.
 
 interface Result {
   id: string;
-  group: 'Web' | 'Action' | 'Quick Links' | 'Notes' | 'Tasks' | 'Calendar' | 'News' | 'Sports' | 'Stocks';
+  group: 'Web' | 'Action' | 'Quick Links' | 'Notes' | 'Tasks' | 'Calendar' | 'News' | 'Sports';
   icon: React.ComponentType<{ size?: number; className?: string }>;
   label: string;
   sublabel?: string;
@@ -96,7 +96,6 @@ export default function CommandPalette({
       { id: 'act-tools', group: 'Action', icon: Wrench, label: 'Go to Tools', sublabel: 'G then T', onSelect: () => onNavigate('tools') },
       { id: 'act-news', group: 'Action', icon: Newspaper, label: 'Go to News', sublabel: 'G then N', onSelect: () => onNavigate('news') },
       { id: 'act-sports', group: 'Action', icon: Trophy, label: 'Go to Sports', sublabel: 'G then S', onSelect: () => onNavigate('sports') },
-      { id: 'act-stocks', group: 'Action', icon: TrendingUp, label: 'Go to Stocks', sublabel: 'G then M', onSelect: () => onNavigate('stocks') },
       { id: 'act-reddit', group: 'Action', icon: Flame, label: 'Go to Reddit', sublabel: 'G then R', onSelect: () => onNavigate('reddit') },
       { id: 'act-flights', group: 'Action', icon: Plane, label: 'Go to Flights', sublabel: 'G then F', onSelect: () => onNavigate('flights') },
       { id: 'act-games', group: 'Action', icon: Gamepad2, label: 'Go to Games', sublabel: 'G then G', onSelect: () => onNavigate('games') },
@@ -193,8 +192,7 @@ export default function CommandPalette({
     return results.slice(0, 27);
   }, [query, onNavigate, onAddLink]);
 
-  // Live results — News (cached RSS pool), Sports (ESPN team search), Stocks
-  // (Finnhub symbol lookup). Debounced and skipped entirely for an empty
+  // Live results — News (cached RSS pool), Sports (ESPN team search). Debounced and skipped entirely for an empty
   // query, so opening the palette never fires a network call by itself.
   useEffect(() => {
     const q = debouncedQuery.trim();
@@ -224,26 +222,6 @@ export default function CommandPalette({
         }
       } catch {
         // news source unavailable — just show no news results, not an error state
-      }
-
-      try {
-        const res = await fetch(`/api/finnhub?endpoint=search&q=${encodeURIComponent(q)}`);
-        if (res.ok) {
-          const data = await res.json();
-          const matches = (data.result || []).slice(0, 5);
-          for (const m of matches) {
-            out.push({
-              id: `stock-${m.symbol}`,
-              group: 'Stocks',
-              icon: TrendingUp,
-              label: m.symbol,
-              sublabel: m.description,
-              onSelect: () => onNavigate('stocks'),
-            });
-          }
-        }
-      } catch {
-        // stock search unavailable — not fatal
       }
 
       if (!cancelled) {
@@ -302,7 +280,7 @@ export default function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search the web, or your links, notes, tasks, news, stocks…"
+            placeholder="Search the web, or your links, notes, tasks, news…"
             aria-label="Search"
             className="flex-1 bg-transparent text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none"
           />

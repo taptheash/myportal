@@ -1,6 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import {
-  Sun, Moon, Monitor, Plus, Minus, Crosshair, Rss, Wrench, Newspaper, TrendingUp, BarChart3, Flame,
+  Sun, Moon, Monitor, Plus, Minus, Crosshair, Rss, Wrench, Newspaper, Flame,
   StickyNote, ListChecks, Link2, Trophy, Megaphone, Globe, Laptop, MapPin, Sparkles, Home as HomeIcon,
   Calendar as CalendarIcon, Search as SearchIcon, RefreshCw, X as XIcon, Bookmark, Sunrise, LayoutList, Plane,
   Gamepad2, Spade, Club, Bug, LayoutGrid, Bomb, Grid3x3, Crown, SpellCheck, TreePine, MoreHorizontal, Smartphone,
@@ -36,8 +36,6 @@ import CustomFeeds from './components/widgets/CustomFeeds';
 import RedditPopular from './components/widgets/RedditPopular';
 import { makeTeamSchedule } from './components/widgets/TeamSchedule';
 import NflSchedule from './components/widgets/NflSchedule';
-import Watchlist from './components/widgets/Watchlist';
-import MarketOverview from './components/widgets/MarketOverview';
 import MyNews from './components/widgets/MyNews';
 import SavedArticles from './components/widgets/SavedArticles';
 import DailyBrief from './components/widgets/DailyBrief';
@@ -114,23 +112,20 @@ const WIDGET_DEFINITIONS: Record<string, WidgetDef> = {
   soxSchedule: { type: 'soxSchedule', label: 'Red Sox Schedule', icon: CalendarIcon, component: SoxSchedule, color: '#D55E00', activeText: 'black' },
   celticsSchedule: { type: 'celticsSchedule', label: 'Celtics Schedule', icon: CalendarIcon, component: CelticsSchedule, color: '#009E73', activeText: 'black' },
   bruinsSchedule: { type: 'bruinsSchedule', label: 'Bruins Schedule', icon: CalendarIcon, component: BruinsSchedule, color: '#E69F00', activeText: 'black' },
-  watchlist: { type: 'watchlist', label: 'Watchlist', icon: TrendingUp, component: Watchlist, color: '#0072B2', activeText: 'white' },
-  marketOverview: { type: 'marketOverview', label: 'Market Overview', icon: BarChart3, component: MarketOverview, color: '#009E73', activeText: 'black' },
 };
 
 const TOOL_TYPES = ['weather', 'notes', 'tasks', 'calendar', 'links'];
 const NEWS_TYPES = ['mynews', 'saved', 'brief', 'sportsnews', 'headlines', 'usnews', 'tech', 'local', 'business', 'weird', 'feeds'];
 const SPORTS_TYPES = ['sports', 'nflSchedule', 'patsSchedule', 'soxSchedule', 'celticsSchedule', 'bruinsSchedule'];
-const STOCK_TYPES = ['watchlist', 'marketOverview'];
 // Reddit is its own top-level section (not a News tab) with exactly one
 // widget — no sub-tabs, so it doesn't need an "order" array the way
-// News/Sports/Stocks do, but it still needs to be in ALL_TYPES so its
+// News/Sports do, but it still needs to be in ALL_TYPES so its
 // widget instance gets created/found like every other type.
 const REDDIT_TYPES = ['reddit'];
 const FLIGHT_TYPES = ['flights'];
 // Games: one tab per game.
 const GAME_TYPES = ['solitaire', 'freecell', 'spider', 'mahjong', 'minesweeper', 'sudoku', 'chess', 'dailyword', 'mooserun'];
-const ALL_TYPES = [...TOOL_TYPES, ...NEWS_TYPES, ...SPORTS_TYPES, ...STOCK_TYPES, ...REDDIT_TYPES, ...FLIGHT_TYPES, ...GAME_TYPES];
+const ALL_TYPES = [...TOOL_TYPES, ...NEWS_TYPES, ...SPORTS_TYPES, ...REDDIT_TYPES, ...FLIGHT_TYPES, ...GAME_TYPES];
 
 function makeDefaultWidgets(): WidgetInstance[] {
   return ALL_TYPES.map((type) => ({
@@ -153,7 +148,6 @@ const SECTIONS = [
   { id: 'news', label: 'News', icon: Newspaper },
   { id: 'reddit', label: 'Reddit', icon: Flame },
   { id: 'sports', label: 'Sports', icon: Trophy },
-  { id: 'stocks', label: 'Stocks', icon: TrendingUp },
   { id: 'flights', label: 'Flights', icon: Plane },
   { id: 'games', label: 'Games', icon: Gamepad2 },
 ];
@@ -161,7 +155,7 @@ const SECTIONS = [
 // Phone layout: four sections in the bottom bar, the rest under "More".
 // Flights and Games are desktop-only.
 const MOBILE_PRIMARY = ['home', 'tools', 'news', 'sports'];
-const MOBILE_MORE = ['reddit', 'stocks'];
+const MOBILE_MORE = ['reddit'];
 const MOBILE_SECTIONS = [...MOBILE_PRIMARY, ...MOBILE_MORE];
 
 export default function App() {
@@ -172,13 +166,11 @@ export default function App() {
   const [storedActiveTool, setActiveTool] = useLocalStorage<string>('pw6-active-tool', 'weather');
   const [activeNews, setActiveNews] = useLocalStorage<string>('pw6-active-news', 'mynews');
   const [storedActiveSports, setActiveSports] = useLocalStorage<string>('pw6-active-sports', 'sports');
-  const [storedActiveStocks, setActiveStocks] = useLocalStorage<string>('pw6-active-stocks', 'watchlist');
   const [storedActiveGame, setActiveGame] = useLocalStorage<string>('pw6-active-game', 'solitaire');
   const [storedActiveSection, setActiveSection] = useLocalStorage<string>('pw6-active-section', 'home');
   const [toolOrder, setToolOrder] = useLocalStorage<string[]>('pw6-tool-order', TOOL_TYPES);
   const [newsOrder, setNewsOrder] = useLocalStorage<string[]>('pw6-news-order', NEWS_TYPES);
   const [sportsOrder, setSportsOrder] = useLocalStorage<string[]>('pw6-sports-order', SPORTS_TYPES);
-  const [stocksOrder, setStocksOrder] = useLocalStorage<string[]>('pw6-stocks-order', STOCK_TYPES);
   const [gamesOrder, setGamesOrder] = useLocalStorage<string[]>('pw6-games-order', GAME_TYPES);
   // Order of the left sidebar's sections (synced with the other pw6-*-order keys),
   // plus the drag state for reordering them.
@@ -249,10 +241,10 @@ export default function App() {
   }, [setActiveSection, setActiveTool]);
 
   // "G then a letter" jumps between sections: G H Home, G T Tools, G N News,
-  // G R Reddit, G S Sports, G M Markets (Stocks), G F Flights, G G Games. Ignored while typing in a
+  // G R Reddit, G S Sports, G F Flights, G G Games. Ignored while typing in a
   // field, and when Ctrl/Alt/Cmd is held, so it never steals a keystroke.
   useEffect(() => {
-    const GO_KEYS: Record<string, string> = { h: 'home', t: 'tools', n: 'news', r: 'reddit', s: 'sports', m: 'stocks', f: 'flights', g: 'games' };
+    const GO_KEYS: Record<string, string> = { h: 'home', t: 'tools', n: 'news', r: 'reddit', s: 'sports', f: 'flights', g: 'games' };
     let armedUntil = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const disarm = () => { armedUntil = 0; setGoArmed(false); };
@@ -419,7 +411,6 @@ export default function App() {
   const toolTabs = resolveOrder(toolOrder, TOOL_TYPES).map(toTabDef);
   const newsTabs = resolveOrder(newsOrder, NEWS_TYPES).map(toTabDef);
   const sportsTabs = resolveOrder(sportsOrder, SPORTS_TYPES).map(toTabDef);
-  const stocksTabs = resolveOrder(stocksOrder, STOCK_TYPES).map(toTabDef);
   const gamesTabs = resolveOrder(gamesOrder, GAME_TYPES).map(toTabDef);
 
   // Left sidebar: sections in the saved order. A saved order missing a newer
@@ -476,7 +467,6 @@ export default function App() {
   // portal renders as a blank white page with no way to recover in the UI.
   const activeTool = TOOL_TYPES.includes(storedActiveTool) ? storedActiveTool : TOOL_TYPES[0];
   const activeSports = SPORTS_TYPES.includes(storedActiveSports) ? storedActiveSports : SPORTS_TYPES[0];
-  const activeStocks = STOCK_TYPES.includes(storedActiveStocks) ? storedActiveStocks : STOCK_TYPES[0];
   const activeGame = GAME_TYPES.includes(storedActiveGame) ? storedActiveGame : GAME_TYPES[0];
   const knownSection = SECTIONS.some((s) => s.id === storedActiveSection) ? storedActiveSection : 'home';
   // On the phone, a section that isn't offered there (Flights, Games — e.g.
@@ -487,7 +477,6 @@ export default function App() {
   const activeToolWidget = widgets.find((w) => w.type === activeTool)!;
   const activeNewsWidget = widgets.find((w) => w.type === safeActiveNews)!;
   const activeSportsWidget = widgets.find((w) => w.type === activeSports)!;
-  const activeStocksWidget = widgets.find((w) => w.type === activeStocks)!;
   const activeGameWidget = widgets.find((w) => w.type === activeGame)!;
   // Reddit has no sub-tabs (it's a single-widget section), so unlike the
   // others there's no "active<X>" selection state to track — just the one
@@ -717,24 +706,9 @@ export default function App() {
     return null;
   };
 
-  const renderStocksControls = () => {
-    if (activeStocks === 'watchlist') {
-      return (
-        <button
-          onClick={() => updateWidgetConfig('watchlist', { ...activeStocksWidget.config, showAdd: true })}
-          className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors duration-150"
-        >
-          <Plus size={13} /> Add ticker
-        </button>
-      );
-    }
-    return null;
-  };
-
   const ToolComponent = WIDGET_DEFINITIONS[activeTool].component;
   const NewsComponent = WIDGET_DEFINITIONS[safeActiveNews].component;
   const SportsComponent = WIDGET_DEFINITIONS[activeSports].component;
-  const StocksComponent = WIDGET_DEFINITIONS[activeStocks].component;
   const GameComponent = WIDGET_DEFINITIONS[activeGame].component;
 
   const themeToggle = (
@@ -770,7 +744,6 @@ export default function App() {
     news: 'Headlines and feeds, curated to what you actually read',
     reddit: 'Hot posts from the subreddits you follow',
     sports: 'Live scores and schedules for the teams you follow',
-    stocks: 'Watchlist and market snapshot at a glance',
     flights: 'Live aircraft over the areas you pick, FlightWall style',
     games: 'Something to pass the time',
   };
@@ -1038,25 +1011,6 @@ export default function App() {
                       isEditing={false}
                     />
                   </Suspense>
-                </TabContainer>
-              )}
-
-              {activeSection === 'stocks' && (
-                <TabContainer
-                  title={tabTitle}
-                  pills={!isMobile}
-                  tabs={stocksTabs}
-                  activeType={activeStocks}
-                  onSelect={setActiveStocks}
-                  onReorder={setStocksOrder}
-                  controls={renderStocksControls()}
-                >
-                  <StocksComponent
-                    id={activeStocksWidget.id}
-                    config={activeStocksWidget.config}
-                    onUpdateConfig={(config: any) => updateWidgetConfig(activeStocks, config)}
-                    isEditing={false}
-                  />
                 </TabContainer>
               )}
             </div>

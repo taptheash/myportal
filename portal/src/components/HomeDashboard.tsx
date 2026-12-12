@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Sun, CalendarClock, Star, Clock, StickyNote, Calendar as CalendarIcon,
-  Newspaper, Trophy, TrendingUp, Settings2, GripVertical, Eye, EyeOff, Plus, Trash2, Clock3, Plane,
+  Newspaper, Trophy, Settings2, GripVertical, Eye, EyeOff, Plus, Trash2, Clock3, Plane,
 } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { HomeLayout, LayoutsState, ActiveChoice, MAX_LAYOUTS, initialLayouts, resolveActive, localDay } from '../lib/homeLayouts';
@@ -18,12 +18,11 @@ import Scratchpad from './widgets/Scratchpad';
 import OnThisDayHighlight from './home/OnThisDayHighlight';
 import NewsHighlight from './home/NewsHighlight';
 import SportsHighlight from './home/SportsHighlight';
-import StocksHighlight from './home/StocksHighlight';
 import FlightsHighlight from './home/FlightsHighlight';
 
 // Home is a fixed set of small, restrained modules — NOT a general widget
 // grid. Doug's spec explicitly asked for a small curated set (weather,
-// calendar, tasks, favorites, recent, news/sports/stocks highlights, On This
+// calendar, tasks, favorites, recent, news/sports highlights, On This
 // Day, scratchpad) rather than "every widget available." Customization is
 // deliberately limited to show/hide + reorder, matching the simple approach
 // Doug picked over a full drag-grid library.
@@ -45,12 +44,11 @@ const MODULE_DEFS: Record<string, ModuleDef> = {
   onthisday: { id: 'onthisday', label: 'On This Day', icon: CalendarClock, span: 'half' },
   news: { id: 'news', label: 'Top Stories', icon: Newspaper, span: 'half' },
   sports: { id: 'sports', label: 'Sports', icon: Trophy, span: 'half' },
-  stocks: { id: 'stocks', label: 'Markets', icon: TrendingUp, span: 'half' },
   flights: { id: 'flights', label: 'Flights Overhead', icon: Plane, span: 'half' },
 };
 
 const DEFAULT_MODULE_ORDER = [
-  'attention', 'weather', 'agenda', 'favorites', 'recent', 'scratchpad', 'onthisday', 'news', 'sports', 'stocks',
+  'attention', 'weather', 'agenda', 'favorites', 'recent', 'scratchpad', 'onthisday', 'news', 'sports',
 ];
 
 // Modules that correspond to a real section elsewhere in the app get a
@@ -61,7 +59,6 @@ const MODULE_TARGET_SECTION: Record<string, string> = {
   agenda: 'tools',
   news: 'news',
   sports: 'sports',
-  stocks: 'stocks',
   flights: 'flights',
 };
 
@@ -199,8 +196,6 @@ export default function HomeDashboard({ onNavigate }: { onNavigate: (section: st
         return <NewsHighlight />;
       case 'sports':
         return <SportsHighlight />;
-      case 'stocks':
-        return <StocksHighlight />;
       case 'flights':
         return <FlightsHighlight />;
       default:
