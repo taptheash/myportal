@@ -142,7 +142,10 @@ export default function Calendar({ config, onUpdateConfig, isEditing }: Calendar
         setLocked(null);
 
         if (!response.ok) {
-          throw new Error('Failed to fetch calendar events');
+          // Show the server's own reason (e.g. a Google auth or "Not Found" error) so a bad
+          // calendar ID or key can be diagnosed from the page itself.
+          const detail = await response.json().then((d) => d?.error).catch(() => null);
+          throw new Error(`Failed to fetch calendar events${detail ? `: ${detail}` : ` (HTTP ${response.status})`}`);
         }
 
         const data = await response.json();
@@ -351,7 +354,7 @@ export default function Calendar({ config, onUpdateConfig, isEditing }: Calendar
     return (
       <div className="flex flex-col items-center justify-center h-full gap-2 text-amber-600 dark:text-amber-500">
         <AlertCircle size={20} />
-        <p className="text-xs text-center">{error}</p>
+        <p className="text-xs text-center break-words max-w-full px-2">{error}</p>
         <p className="text-xs text-zinc-500">Check backend configuration</p>
       </div>
     );
