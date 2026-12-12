@@ -14,9 +14,9 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // Temporary: testing at myportal.taptheash.workers.dev while portal.taptheash.us still points at Vercel.
-  // After the DNS switch: workers_dev false + routes [{ pattern: "portal.taptheash.us", custom_domain: true }].
-  "workers_dev": true,
+  // Served only at portal.taptheash.us (moved from Vercel Dec 2026); workers.dev and preview URLs off.
+  "workers_dev": false,
+  "routes": [{ "pattern": "portal.taptheash.us", "custom_domain": true }],
   "preview_urls": false,
   "observability": { "enabled": true }
 }
