@@ -12,7 +12,7 @@ git add -A
 git diff --cached --quiet && (echo Nothing to commit. & exit /b 0)
 git commit -m "%~1" || goto :fail
 git push || goto :fail
-echo Shipped. Vercel deploys from GitHub in a minute or two.
+echo Shipped. Cloudflare deploys from GitHub in a minute or two.
 exit /b 0
 :fail
 echo SHIP STOPPED - nothing was pushed. Fix the error above and run it again.
