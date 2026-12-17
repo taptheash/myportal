@@ -46,8 +46,9 @@ function tipHtml(f: Tracked, route: RouteInfo | undefined, tracked: boolean): st
     + `</div>`;
 }
 
-export default function AreaMap({ area, flights, routes, isTracked, onTrack }: {
+export default function AreaMap({ area, feedDown = false, flights, routes, isTracked, onTrack }: {
   area: FlightArea;
+  feedDown?: boolean;
   flights: Tracked[];
   routes: Record<string, RouteInfo>;
   isTracked: (f: Tracked) => boolean;
@@ -125,7 +126,9 @@ export default function AreaMap({ area, flights, routes, isTracked, onTrack }: {
       )}
       {flights.length === 0 && (
         <div className="absolute inset-x-0 top-3 z-[1000] flex justify-center pointer-events-none">
-          <span className="led-panel led-text led-amber text-lg px-3 py-1 rounded-lg border border-zinc-800">CLEAR SKIES · NO AIRCRAFT IN THE AIR RIGHT NOW</span>
+          {feedDown
+            ? <span className="led-panel led-text led-red text-lg px-3 py-1 rounded-lg border border-zinc-800">NO SIGNAL · FLIGHT FEED IS DOWN</span>
+            : <span className="led-panel led-text led-amber text-lg px-3 py-1 rounded-lg border border-zinc-800">CLEAR SKIES · NO AIRCRAFT IN THE AIR RIGHT NOW</span>}
         </div>
       )}
     </div>

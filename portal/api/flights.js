@@ -8,14 +8,7 @@
 // daily cap. Proxied server-side so the browser has one stable, cached
 // endpoint and neither feed sees a stream of requests from every tab.
 
-const SOURCES = [
-  (lat, lon, d) => `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${d}`,
-  (lat, lon, d) => `https://api.airplanes.live/v2/point/${lat}/${lon}/${d}`,
-  (lat, lon, d) => `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${d}`,
-];
-const NAMES = ['adsb.lol', 'airplanes.live', 'adsb.fi'];
-
-const { normalize } = require('./_adsb');
+const { normalize, feedJson } = require('./_adsb');
 
 module.exports = async (req, res) => {
   const lat = Number(req.query.lat);
@@ -27,21 +20,19 @@ module.exports = async (req, res) => {
   const la = lat.toFixed(4);
   const lo = lon.toFixed(4);
 
-  let lastError = 'No feed responded';
-  for (const [i, url] of SOURCES.entries()) {
-    try {
-      const resp = await fetch(url(la, lo, dist), { headers: { 'User-Agent': 'MyPortal (personal homepage)' } });
-      if (!resp.ok) { lastError = `Feed ${i + 1} returned HTTP ${resp.status}`; continue; }
-      const data = await resp.json();
-      const list = Array.isArray(data.ac) ? data.ac : Array.isArray(data.aircraft) ? data.aircraft : [];
-      const aircraft = list.map(normalize).filter((a) => a.lat !== null && a.lon !== null);
-      // Positions change every few seconds; a short shared cache keeps
-      // several open tabs from multiplying requests to the feed.
-      res.setHeader('Cache-Control', 'public, s-maxage=8, stale-while-revalidate=20');
-      return res.status(200).json({ source: NAMES[i], now: Date.now(), aircraft });
-    } catch (err) {
-      lastError = err.message || String(err);
-    }
+  try {
+    const { data, source } = await feedJson({
+      lol: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
+      live: `/v2/point/${la}/${lo}/${dist}`,
+      fi: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
+    });
+    const list = Array.isArray(data.ac) ? data.ac : Array.isArray(data.aircraft) ? data.aircraft : [];
+    const aircraft = list.map(normalize).filter((a) => a.lat !== null && a.lon !== null);
+    // Positions change every few seconds; a short shared cache keeps
+    // several open tabs from multiplying requests to the feed.
+    res.setHeader('Cache-Control', 'public, s-maxage=8, stale-while-revalidate=20');
+    return res.status(200).json({ source, now: Date.now(), aircraft });
+  } catch (err) {
+    return res.status(502).json({ error: err.message || String(err) });
   }
-  return res.status(502).json({ error: lastError });
 };

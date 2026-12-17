@@ -137,8 +137,8 @@ export function inArea(list: Aircraft[], area: FlightArea, keep?: (a: Aircraft) 
 export async function fetchAircraft(area: FlightArea): Promise<Aircraft[]> {
   const nm = Math.ceil(area.radiusMi / 1.15078);
   const res = await fetch(`/api/flights?lat=${area.lat}&lon=${area.lon}&dist=${nm}`);
-  if (!res.ok) throw new Error(`Flight feed unavailable (HTTP ${res.status})`);
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error ? `Flight feed unavailable: ${data.error}` : `Flight feed unavailable (HTTP ${res.status})`);
   return Array.isArray(data.aircraft) ? data.aircraft : [];
 }
 

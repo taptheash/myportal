@@ -27,3 +27,48 @@ function normalize(a) {
 }
 
 module.exports = { num, normalize };
+
+// The free ADS-B feeds refuse requests from Cloudflare's servers (Dec 2026),
+// so when ADSB_PROXY_URL is set each feed is first fetched through Doug's
+// home proxy (Raspberry Pi behind a Cloudflare Tunnel; source in
+// pi-proxy/adsb_proxy.py), then directly as a fallback.
+//   GET {ADSB_PROXY_URL}/{feed}/{path}   header X-Proxy-Key: {ADSB_PROXY_KEY}
+// feed is one of: lol (api.adsb.lol), live (api.airplanes.live), fi (opendata.adsb.fi/api)
+const FEED_BASE = {
+  lol: 'https://api.adsb.lol',
+  live: 'https://api.airplanes.live',
+  fi: 'https://opendata.adsb.fi/api',
+};
+const FEED_NAME = { lol: 'adsb.lol', live: 'airplanes.live', fi: 'adsb.fi' };
+const UA = { 'User-Agent': 'MyPortal (personal homepage)' };
+
+async function tryJson(url, headers) {
+  const resp = await fetch(url, { headers });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
+
+// Fetch `path` (starting with /v2/...) from each feed in turn until one
+// answers. Returns { data, source }; throws with every feed's error if all fail.
+async function feedJson(paths) {
+  const proxy = (process.env.ADSB_PROXY_URL || '').replace(/\/+$/, '');
+  const key = process.env.ADSB_PROXY_KEY || '';
+  const errors = [];
+  for (const [feed, path] of Object.entries(paths)) {
+    if (proxy) {
+      try {
+        return { data: await tryJson(`${proxy}/${feed}${path}`, { ...UA, 'X-Proxy-Key': key }), source: `${FEED_NAME[feed]} via home` };
+      } catch (err) {
+        errors.push(`${FEED_NAME[feed]} via home: ${err.message || err}`);
+      }
+    }
+    try {
+      return { data: await tryJson(FEED_BASE[feed] + path, UA), source: FEED_NAME[feed] };
+    } catch (err) {
+      errors.push(`${FEED_NAME[feed]}: ${err.message || err}`);
+    }
+  }
+  throw new Error(errors.join('; '));
+}
+
+module.exports.feedJson = feedJson;

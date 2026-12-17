@@ -247,7 +247,7 @@ export default function FlightWall({ config, onUpdateConfig, watches, onWatchesC
         </div>
 
         {mode === 'map' ? (
-          <AreaMap area={area} flights={flights} routes={routes} isTracked={isTracked} onTrack={trackFlight} />
+          <AreaMap area={area} feedDown={status === 'error'} flights={flights} routes={routes} isTracked={isTracked} onTrack={trackFlight} />
         ) : status === 'loading' && flights.length === 0 ? (
           <div className="led-text led-amber text-3xl px-4 py-12 text-center led-blink">SCANNING…</div>
         ) : status === 'error' && flights.length === 0 ? (
