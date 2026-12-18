@@ -31,7 +31,7 @@ module.exports = { num, normalize };
 // The free ADS-B feeds refuse requests from Cloudflare's servers (Dec 2026),
 // so when ADSB_PROXY_URL is set each feed is first fetched through Doug's
 // home proxy (Raspberry Pi behind a Cloudflare Tunnel; source in
-// pi-proxy/adsb_proxy.py), then directly as a fallback.
+// pi-proxy/adsb_proxy/), then directly as a fallback.
 //   GET {ADSB_PROXY_URL}/{feed}/{path}   header X-Proxy-Key: {ADSB_PROXY_KEY}
 // feed is one of: lol (api.adsb.lol), live (api.airplanes.live), fi (opendata.adsb.fi/api)
 const FEED_BASE = {

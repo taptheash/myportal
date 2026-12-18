@@ -1,0 +1,17 @@
+name: MyPortal ADS-B proxy
+version: "1.0.0"
+slug: adsb_proxy
+description: Fetches the free ADS-B flight feeds for portal.taptheash.us from the home connection, reached through a Cloudflare Tunnel.
+url: https://portal.taptheash.us
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: services
+boot: auto
+options:
+  proxy_key: ""
+  tunnel_token: ""
+schema:
+  proxy_key: password
+  tunnel_token: password

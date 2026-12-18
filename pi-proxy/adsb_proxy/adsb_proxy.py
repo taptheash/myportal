@@ -10,9 +10,11 @@ request goes out from the home internet connection instead.
   GET /health          -> ok (no key needed)
 
 Only those three hosts and only /v2/ paths are forwarded. Python stdlib only.
-Env: ADSB_PROXY_KEY (required), PORT (default 8787).
+Key: ADSB_PROXY_KEY env, or proxy_key in /data/options.json (Home Assistant add-on).
+Env: PORT (default 8787), HOST (default 127.0.0.1).
 """
 import hmac
+import json
 import os
 import re
 import urllib.error
@@ -20,6 +22,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = os.environ.get("ADSB_PROXY_KEY", "")
+if not KEY and os.path.exists("/data/options.json"):
+    with open("/data/options.json") as f:
+        KEY = json.load(f).get("proxy_key", "")
+HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8787"))
 BASES = {
     "lol": "https://api.adsb.lol",
@@ -62,4 +68,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if not KEY:
         raise SystemExit("Set ADSB_PROXY_KEY")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
