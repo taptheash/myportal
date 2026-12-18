@@ -21,3 +21,8 @@ Doug's personal browser homepage. React + TypeScript + Tailwind (Create React Ap
 - localStorage cache keys must include the date (or whatever makes the data roll over), or stale data is served silently.
 - RSS sources break often; keep the multi-source merge with dedupe. News must never show paywalled sources.
 - Doug uses Firefox: features must work there.
+
+## Current state (Dec 18, 2026)
+
+- Flights: the free ADS-B feeds block Cloudflare's servers, so `/api/flights` and `/api/flight-track` go through Doug's home proxy first: the `adsb_proxy` Home Assistant local add-on (source in `pi-proxy/`), published by the existing Cloudflared add-on (tunnel `homeassistant-pi5`, locally managed, `additional_hosts`) at `https://adsb.taptheash.us` -> `http://local-adsb-proxy:8787`. Worker secrets `ADSB_PROXY_URL`, `ADSB_PROXY_KEY` (same as the add-on's `proxy_key`). Feed order: adsb.fi, adsb.lol, airplanes.live; each via home, then direct. API responses carry `source` and a `skipped` list explaining failed attempts.
+- As of Dec 18: adsb.fi via home works; adsb.lol returns 502 via home and 429 direct; airplanes.live returns 403 both ways. If Flights dies, check `adsb.taptheash.us/health`, the add-on, and the `skipped` field.

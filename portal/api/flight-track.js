@@ -11,8 +11,8 @@
 const { normalize, feedJson } = require('./_adsb');
 
 const PATHS = {
-  cs: (v) => ({ lol: `/v2/callsign/${v}`, live: `/v2/callsign/${v}`, fi: `/v2/callsign/${v}` }),
-  reg: (v) => ({ lol: `/v2/reg/${v}`, live: `/v2/reg/${v}`, fi: `/v2/registration/${v}` }),
+  cs: (v) => ({ fi: `/v2/callsign/${v}`, lol: `/v2/callsign/${v}`, live: `/v2/callsign/${v}` }),
+  reg: (v) => ({ fi: `/v2/registration/${v}`, lol: `/v2/reg/${v}`, live: `/v2/reg/${v}` }),
 };
 
 module.exports = async (req, res) => {

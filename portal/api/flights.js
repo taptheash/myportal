@@ -22,9 +22,9 @@ module.exports = async (req, res) => {
 
   try {
     const { data, source, skipped } = await feedJson({
+      fi: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
       lol: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
       live: `/v2/point/${la}/${lo}/${dist}`,
-      fi: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
     });
     const list = Array.isArray(data.ac) ? data.ac : Array.isArray(data.aircraft) ? data.aircraft : [];
     const aircraft = list.map(normalize).filter((a) => a.lat !== null && a.lon !== null);
