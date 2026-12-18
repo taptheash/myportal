@@ -43,9 +43,10 @@ const FEED_NAME = { lol: 'adsb.lol', live: 'airplanes.live', fi: 'adsb.fi' };
 const UA = { 'User-Agent': 'MyPortal (personal homepage)' };
 
 async function tryJson(url, headers) {
-  const resp = await fetch(url, { headers });
+  const resp = await fetch(url, { headers, redirect: 'manual' });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  return resp.json();
+  const text = await resp.text();
+  try { return JSON.parse(text); } catch { throw new Error(`not JSON: ${text.slice(0, 60)}`); }
 }
 
 // Fetch `path` (starting with /v2/...) from each feed in turn until one
@@ -57,13 +58,13 @@ async function feedJson(paths) {
   for (const [feed, path] of Object.entries(paths)) {
     if (proxy) {
       try {
-        return { data: await tryJson(`${proxy}/${feed}${path}`, { ...UA, 'X-Proxy-Key': key }), source: `${FEED_NAME[feed]} via home` };
+        return { data: await tryJson(`${proxy}/${feed}${path}`, { ...UA, 'X-Proxy-Key': key }), source: `${FEED_NAME[feed]} via home`, skipped: errors };
       } catch (err) {
         errors.push(`${FEED_NAME[feed]} via home: ${err.message || err}`);
       }
     }
     try {
-      return { data: await tryJson(FEED_BASE[feed] + path, UA), source: FEED_NAME[feed] };
+      return { data: await tryJson(FEED_BASE[feed] + path, UA), source: FEED_NAME[feed], skipped: errors };
     } catch (err) {
       errors.push(`${FEED_NAME[feed]}: ${err.message || err}`);
     }

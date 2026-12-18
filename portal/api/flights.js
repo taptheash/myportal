@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   const lo = lon.toFixed(4);
 
   try {
-    const { data, source } = await feedJson({
+    const { data, source, skipped } = await feedJson({
       lol: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
       live: `/v2/point/${la}/${lo}/${dist}`,
       fi: `/v2/lat/${la}/lon/${lo}/dist/${dist}`,
@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
     // Positions change every few seconds; a short shared cache keeps
     // several open tabs from multiplying requests to the feed.
     res.setHeader('Cache-Control', 'public, s-maxage=8, stale-while-revalidate=20');
-    return res.status(200).json({ source, now: Date.now(), aircraft });
+    return res.status(200).json({ source, ...(skipped.length ? { skipped } : {}), now: Date.now(), aircraft });
   } catch (err) {
     return res.status(502).json({ error: err.message || String(err) });
   }

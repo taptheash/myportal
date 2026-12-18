@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
   if (!/^[A-Z0-9-]{2,10}$/.test(value)) return res.status(400).json({ error: 'Give a callsign or registration' });
 
   try {
-    const { data, source } = await feedJson(PATHS[kind](encodeURIComponent(value)));
+    const { data, source, skipped } = await feedJson(PATHS[kind](encodeURIComponent(value)));
     const list = (Array.isArray(data.ac) ? data.ac : Array.isArray(data.aircraft) ? data.aircraft : [])
       .map(normalize)
       .filter((a) => a.lat !== null && a.lon !== null);
